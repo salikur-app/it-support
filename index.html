@@ -166,6 +166,21 @@
       </div>
     </section>
   </main>
+  <!-- MODAL LOGIN PIN ADMIN -->
+  <div id="modalPin" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl p-5 w-full max-w-xs shadow-xl">
+      <h3 class="font-bold text-sm mb-1">🔒 Login Admin IT</h3>
+      <p class="text-xs text-slate-500 mb-3">Masukkan PIN untuk mengakses panel admin.</p>
+      <div class="relative mb-4">
+        <input type="password" id="inputLoginPin" placeholder="••••••" class="border p-2.5 rounded-lg w-full pr-9 text-sm tracking-widest" onkeydown="if(event.key==='Enter') submitLoginPin()">
+        <button type="button" onclick="toggleEye('inputLoginPin', this)" class="absolute right-2.5 top-2.5 text-slate-500">👁️</button>
+      </div>
+      <div class="flex gap-2 text-xs">
+        <button onclick="closeModalPin()" class="w-1/2 bg-slate-200 hover:bg-slate-300 py-2 rounded-lg font-semibold">Batal</button>
+        <button onclick="submitLoginPin()" id="btnLoginPin" class="w-1/2 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg font-semibold">Masuk</button>
+      </div>
+    </div>
+  </div>
 
   <!-- BATAS TEMPEL SCRIPT JAVASCRIPT (LANJUTAN TERAKHIR) -->
   <script>
@@ -338,29 +353,51 @@
       }
     });
 
-    async function switchMode(mode) {
+    function switchMode(mode) {
       if (mode === "admin") {
         if (!adminPin) {
-          const p = prompt("Masukkan PIN Admin IT:");
-          if (!p) return;
-          const res = await fetch(API_URL, {
-            method: "POST",
-            body: JSON.stringify({ action: "checkPin", pin: p })
-          });
-          const r = await res.json();
-          if (r.status !== "success") return alert("PIN Admin salah!");
-          adminPin = p;
+          document.getElementById("modalPin").classList.remove("hidden");
+          setTimeout(() => document.getElementById("inputLoginPin").focus(), 100);
+          return;
         }
-        document.getElementById("viewUser").classList.add("hidden");
-        document.getElementById("viewAdmin").classList.remove("hidden");
-        document.getElementById("btnAdmin").classList.replace("bg-slate-700", "bg-blue-600");
-        document.getElementById("btnUser").classList.replace("bg-blue-600", "bg-slate-700");
+        bukaPanelAdmin();
       } else {
         document.getElementById("viewAdmin").classList.add("hidden");
         document.getElementById("viewUser").classList.remove("hidden");
         document.getElementById("btnUser").classList.replace("bg-slate-700", "bg-blue-600");
         document.getElementById("btnAdmin").classList.replace("bg-blue-600", "bg-slate-700");
       }
+    }
+
+    function closeModalPin() {
+      document.getElementById("modalPin").classList.add("hidden");
+      document.getElementById("inputLoginPin").value = "";
+    }
+
+    async function submitLoginPin() {
+      const p = document.getElementById("inputLoginPin").value;
+      if (!p) return;
+      const btn = document.getElementById("btnLoginPin");
+      btn.innerText = "Cek..."; btn.disabled = true;
+
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "checkPin", pin: p })
+      });
+      const r = await res.json();
+      btn.innerText = "Masuk"; btn.disabled = false;
+
+      if (r.status !== "success") return alert("PIN Admin salah!");
+      adminPin = p;
+      closeModalPin();
+      bukaPanelAdmin();
+    }
+
+    function bukaPanelAdmin() {
+      document.getElementById("viewUser").classList.add("hidden");
+      document.getElementById("viewAdmin").classList.remove("hidden");
+      document.getElementById("btnAdmin").classList.replace("bg-slate-700", "bg-blue-600");
+      document.getElementById("btnUser").classList.replace("bg-blue-600", "bg-slate-700");
     }
 
     function switchAdminTab(tab) {
