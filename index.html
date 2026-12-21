@@ -361,7 +361,8 @@
           return;
         }
         bukaPanelAdmin();
-      } else {
+           } else {
+        adminPin = ""; // Otomatis logout & hapus sesi PIN saat pindah ke Portal User
         document.getElementById("viewAdmin").classList.add("hidden");
         document.getElementById("viewUser").classList.remove("hidden");
         document.getElementById("btnUser").classList.replace("bg-slate-700", "bg-blue-600");
