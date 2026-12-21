@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IT Section Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans">
+
+  <nav class="bg-slate-900 text-white p-4 shadow sticky top-0 z-10">
+    <div class="max-w-5xl mx-auto flex justify-between items-center">
+      <h1 class="font-bold text-lg">🛠️ IT SECTION PORTAL</h1>
+      <div class="space-x-2 text-sm">
+        <button onclick="switchMode('user')" id="btnUser" class="bg-blue-600 px-3 py-1.5 rounded font-medium">Portal User</button>
+        <button onclick="switchMode('admin')" id="btnAdmin" class="bg-slate-700 px-3 py-1.5 rounded font-medium">Admin IT</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-5xl mx-auto p-4 mt-2">
+    
+    <!-- HALAMAN USER -->
+    <section id="viewUser" class="space-y-6">
+      <div class="bg-white p-5 rounded-xl border shadow-sm">
+        <h2 class="text-base font-bold mb-3">Buat Laporan Kerusakan / Kendala IT</h2>
+        <form id="formTiket" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          <input type="text" id="pelapor" required placeholder="Nama Pelapor *" class="border p-2 rounded">
+          <input type="text" id="divisi" required placeholder="Divisi / Bagian *" class="border p-2 rounded">
+          <input type="text" id="no_wa" placeholder="No. WhatsApp (Opsional)" class="border p-2 rounded">
+          <input type="text" id="kode_aset" placeholder="Kode Aset PC (Jika Ada)" class="border p-2 rounded">
+          <select id="kategori" class="border p-2 rounded bg-white md:col-span-2">
+            <option value="Hardware">Hardware (PC, Monitor, Printer, Mouse/Keyboard)</option>
+            <option value="Software">Software (Windows, Office, Aplikasi, Virus)</option>
+            <option value="Jaringan">Jaringan / Internet / WiFi</option>
+          </select>
+          <textarea id="keluhan" rows="2" required placeholder="Jelaskan kendala yang dialami *" class="border p-2 rounded md:col-span-2"></textarea>
+          <button type="submit" id="btnSubmitTiket" class="bg-blue-600 text-white font-semibold py-2 rounded md:col-span-2">Kirim Laporan</button>
+        </form>
+      </div>
+
+      <div class="bg-white p-5 rounded-xl border shadow-sm overflow-x-auto">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-sm">Status Perbaikan Terkini</h3>
+          <button onclick="loadData()" class="text-xs bg-slate-200 px-2.5 py-1 rounded">🔄 Refresh</button>
+        </div>
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-50 border-b">
+              <th class="p-2">ID / Tgl</th>
+              <th class="p-2">Pelapor</th>
+              <th class="p-2">Keluhan</th>
+              <th class="p-2">Status</th>
+              <th class="p-2">Catatan IT</th>
+            </tr>
+          </thead>
+          <tbody id="listTiketUser" class="divide-y"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- BATAS TEMPEL HALAMAN ADMIN (LANJUTAN BERIKUTNYA) -->
+    <!-- HALAMAN ADMIN IT -->
+    <section id="viewAdmin" class="hidden space-y-5">
+      
+      <!-- Statistik -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-white p-3 rounded-xl border shadow-sm">
+          <p class="text-xs text-slate-500">Tiket Antre</p>
+          <p id="statAntre" class="text-xl font-bold text-amber-600">0</p>
+        </div>
+        <div class="bg-white p-3 rounded-xl border shadow-sm">
+          <p class="text-xs text-slate-500">Dikerjakan</p>
+          <p id="statProses" class="text-xl font-bold text-blue-600">0</p>
+        </div>
+        <div class="bg-white p-3 rounded-xl border shadow-sm">
+          <p class="text-xs text-slate-500">Selesai</p>
+          <p id="statSelesai" class="text-xl font-bold text-emerald-600">0</p>
+        </div>
+        <div class="bg-white p-3 rounded-xl border shadow-sm">
+          <p class="text-xs text-slate-500">Total Aset</p>
+          <p id="statAset" class="text-xl font-bold text-slate-800">0</p>
+        </div>
+      </div>
+
+      <!-- Tombol Tab Admin -->
+      <div class="flex space-x-2 border-b pb-2">
+        <button onclick="switchAdminTab('tiket')" id="tabTiket" class="bg-slate-800 text-white px-3 py-1.5 rounded text-xs font-semibold">1. Kelola Tiket</button>
+        <button onclick="switchAdminTab('inventaris')" id="tabInventaris" class="bg-white border px-3 py-1.5 rounded text-xs font-semibold">2. Inventaris Aset</button>
+      </div>
+
+      <!-- Panel 1: Kelola Tiket -->
+      <div id="panelTiket" class="bg-white p-4 rounded-xl border shadow-sm overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-50 border-b">
+              <th class="p-2">ID / Tgl</th>
+              <th class="p-2">Pelapor / Aset</th>
+              <th class="p-2">Keluhan</th>
+              <th class="p-2">Status</th>
+              <th class="p-2">Update</th>
+            </tr>
+          </thead>
+          <tbody id="listTiketAdmin" class="divide-y"></tbody>
+        </table>
+      </div>
+
+      <!-- Panel 2: Inventaris Aset -->
+      <div id="panelInventaris" class="hidden space-y-4">
+        <form id="formInventaris" class="bg-white p-4 rounded-xl border shadow-sm grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
+          <input type="text" id="invKode" required placeholder="Kode Aset (PC-HRD-01)" class="border p-2 rounded">
+          <input type="text" id="invNama" required placeholder="Perangkat (PC / Laptop)" class="border p-2 rounded">
+          <input type="text" id="invSpek" required placeholder="Spek (i5, RAM 8GB, SSD)" class="border p-2 rounded">
+          <input type="text" id="invPengguna" required placeholder="User / Divisi" class="border p-2 rounded">
+          <select id="invKondisi" class="border p-2 rounded bg-white">
+            <option value="Baik">Kondisi: Baik</option>
+            <option value="Perlu Upgrade">Kondisi: Perlu Upgrade</option>
+            <option value="Rusak">Kondisi: Rusak</option>
+          </select>
+          <button type="submit" class="bg-emerald-600 text-white font-semibold p-2 rounded">+ Tambah Aset</button>
+        </form>
+
+        <div class="bg-white p-4 rounded-xl border shadow-sm overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 border-b">
+                <th class="p-2">Kode Aset</th>
+                <th class="p-2">Perangkat & Spek</th>
+                <th class="p-2">Pengguna / Divisi</th>
+                <th class="p-2">Kondisi</th>
+              </tr>
+            </thead>
+            <tbody id="listInventaris" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- BATAS TEMPEL SCRIPT JAVASCRIPT (LANJUTAN TERAKHIR) -->
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbzEX7vKKPprvkQ9uG79YFDQSESygtxGFuI1ssA0PjpvzMORoJ4qRlaz5Kd_i12RJWOzYg/exec";
+    let adminPin = "";
+
+    window.onload = loadData;
+
+    async function loadData() {
+      try {
+        const res = await fetch(`${API_URL}?action=getData`);
+        const data = await res.json();
+        if (data.status === "success") {
+          renderTiket(data.tiket);
+          renderInventaris(data.inventaris);
+        }
+      } catch (e) { console.error(e); }
+    }
+
+    function getBadge(st) {
+      if (st === "Antre") return `<span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-semibold">Antre</span>`;
+      if (st === "Dikerjakan") return `<span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-semibold">Dikerjakan</span>`;
+      return `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-semibold">${st}</span>`;
+    }
+
+    function renderTiket(list) {
+      let u = "", a = "", antre = 0, proses = 0, selesai = 0;
+      list.forEach(t => {
+        if (t.Status === "Antre") antre++;
+        if (t.Status === "Dikerjakan") proses++;
+        if (t.Status === "Selesai") selesai++;
+
+        u += `<tr>
+          <td class="p-2"><b>${t.ID_Tiket}</b><br><span class="text-slate-400">${t.Tanggal}</span></td>
+          <td class="p-2"><b>${t.Pelapor}</b><br>${t.Divisi}</td>
+          <td class="p-2"><b class="text-blue-600">[${t.Kategori}]</b> ${t.Keluhan}</td>
+          <td class="p-2">${getBadge(t.Status)}</td>
+          <td class="p-2">${t.Catatan_IT}</td>
+        </tr>`;
+
+        a += `<tr>
+          <td class="p-2"><b>${t.ID_Tiket}</b><br><span class="text-slate-400">${t.Tanggal}</span></td>
+          <td class="p-2"><b>${t.Pelapor}</b> (${t.Divisi})<br>Aset: ${t.Kode_Aset}</td>
+          <td class="p-2"><b>[${t.Kategori}]</b> ${t.Keluhan}</td>
+          <td class="p-2">${getBadge(t.Status)}</td>
+          <td class="p-2 space-y-1">
+            <select id="st-${t.ID_Tiket}" class="border rounded p-1 bg-white">
+              <option value="Antre" ${t.Status==='Antre'?'selected':''}>Antre</option>
+              <option value="Dikerjakan" ${t.Status==='Dikerjakan'?'selected':''}>Dikerjakan</option>
+              <option value="Selesai" ${t.Status==='Selesai'?'selected':''}>Selesai</option>
+            </select>
+            <input type="text" id="cat-${t.ID_Tiket}" value="${t.Catatan_IT==='-'?'':t.Catatan_IT}" placeholder="Catatan..." class="border rounded p-1 w-28">
+            <button onclick="updateTiket('${t.ID_Tiket}')" class="bg-blue-600 text-white px-2 py-1 rounded">Simpan</button>
+          </td>
+        </tr>`;
+      });
+      document.getElementById("listTiketUser").innerHTML = u || `<tr><td colspan="5" class="p-3 text-center text-slate-400">Belum ada data</td></tr>`;
+      document.getElementById("listTiketAdmin").innerHTML = a;
+      document.getElementById("statAntre").innerText = antre;
+      document.getElementById("statProses").innerText = proses;
+      document.getElementById("statSelesai").innerText = selesai;
+    }
+
+    function renderInventaris(list) {
+      document.getElementById("statAset").innerText = list.length;
+      document.getElementById("listInventaris").innerHTML = list.map(i => `
+        <tr>
+          <td class="p-2 font-bold text-blue-700">${i.Kode_Aset}</td>
+          <td class="p-2"><b>${i.Nama_Perangkat}</b><br><span class="text-slate-500">${i.Spesifikasi}</span></td>
+          <td class="p-2">${i.Pengguna_Divisi}</td>
+          <td class="p-2">${i.Kondisi}</td>
+        </tr>`).join("") || `<tr><td colspan="4" class="p-3 text-center text-slate-400">Belum ada aset</td></tr>`;
+    }
+
+    document.getElementById("formTiket").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btnSubmitTiket");
+      btn.innerText = "Mengirim..."; btn.disabled = true;
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "addTiket",
+          pelapor: document.getElementById("pelapor").value,
+          divisi: document.getElementById("divisi").value,
+          no_wa: document.getElementById("no_wa").value,
+          kode_aset: document.getElementById("kode_aset").value,
+          kategori: document.getElementById("kategori").value,
+          keluhan: document.getElementById("keluhan").value
+        })
+      });
+      const r = await res.json();
+      alert("Terkirim! ID Tiket: " + r.idTiket);
+      e.target.reset();
+      btn.innerText = "Kirim Laporan"; btn.disabled = false;
+      loadData();
+    });
+
+    async function updateTiket(idTiket) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "updateTiket",
+          pin: adminPin,
+          idTiket,
+          status: document.getElementById(`st-${idTiket}`).value,
+          catatan: document.getElementById(`cat-${idTiket}`).value || "-"
+        })
+      });
+      const r = await res.json();
+      alert(r.status === "success" ? "Tiket diupdate!" : r.message);
+      if (r.status === "success") loadData();
+    }
+
+    document.getElementById("formInventaris").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "addInventaris",
+          pin: adminPin,
+          kode_aset: document.getElementById("invKode").value,
+          nama: document.getElementById("invNama").value,
+          spek: document.getElementById("invSpek").value,
+          pengguna: document.getElementById("invPengguna").value,
+          kondisi: document.getElementById("invKondisi").value
+        })
+      });
+      const r = await res.json();
+      alert(r.status === "success" ? "Aset disimpan!" : r.message);
+      if (r.status === "success") { e.target.reset(); loadData(); }
+    });
+
+    function switchMode(mode) {
+      if (mode === "admin") {
+        if (!adminPin) {
+          const p = prompt("Masukkan PIN Admin IT (Default: 123456):");
+          if (!p) return;
+          adminPin = p;
+        }
+        document.getElementById("viewUser").classList.add("hidden");
+        document.getElementById("viewAdmin").classList.remove("hidden");
+        document.getElementById("btnAdmin").classList.replace("bg-slate-700", "bg-blue-600");
+        document.getElementById("btnUser").classList.replace("bg-blue-600", "bg-slate-700");
+      } else {
+        document.getElementById("viewAdmin").classList.add("hidden");
+        document.getElementById("viewUser").classList.remove("hidden");
+        document.getElementById("btnUser").classList.replace("bg-slate-700", "bg-blue-600");
+        document.getElementById("btnAdmin").classList.replace("bg-blue-600", "bg-slate-700");
+      }
+    }
+
+    function switchAdminTab(tab) {
+      ["tiket", "inventaris"].forEach(t => {
+        document.getElementById("panel" + t[0].toUpperCase() + t.slice(1)).classList.add("hidden");
+        document.getElementById("tab" + t[0].toUpperCase() + t.slice(1)).className = "bg-white border px-3 py-1.5 rounded text-xs font-semibold";
+      });
+      document.getElementById("panel" + tab[0].toUpperCase() + tab.slice(1)).classList.remove("hidden");
+      document.getElementById("tab" + tab[0].toUpperCase() + tab.slice(1)).className = "bg-slate-800 text-white px-3 py-1.5 rounded text-xs font-semibold";
+    }
+  </script>
+</body>
+</html>
