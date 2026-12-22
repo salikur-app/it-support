@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>IT Section Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans">
 
@@ -184,6 +185,45 @@
           <input type="text" id="aknKet" placeholder="Keterangan / Divisi (Opsional)" class="border p-2 rounded">
           <button type="submit" class="bg-blue-600 text-white font-semibold p-2 rounded">+ Simpan Akun</button>
         </form>
+        <!-- Import Excel Fleksibel -->
+        <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-xl space-y-3 text-xs">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-emerald-900">📥 Import Excel (Format Kolom Bebas)</p>
+              <p class="text-emerald-700">Pilih file Excel kamu, lalu cocokkan nama kolomnya di bawah.</p>
+            </div>
+            <input type="file" id="fileExcelAkun" accept=".xlsx,.xls,.csv" onchange="bacaHeaderExcel(this)" class="bg-white border p-1.5 rounded text-xs w-56">
+          </div>
+
+          <div id="boxMapping" class="hidden pt-2 border-t border-emerald-200 space-y-3">
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-2">
+              <div>
+                <label class="block font-semibold mb-1 text-emerald-900">Kategori</label>
+                <select id="mapKat" class="w-full border p-1.5 rounded bg-white"></select>
+              </div>
+              <div>
+                <label class="block font-semibold mb-1 text-emerald-900">Nama / User</label>
+                <select id="mapNama" class="w-full border p-1.5 rounded bg-white"></select>
+              </div>
+              <div>
+                <label class="block font-semibold mb-1 text-emerald-900">Username / Email *</label>
+                <select id="mapUser" class="w-full border p-1.5 rounded bg-white"></select>
+              </div>
+              <div>
+                <label class="block font-semibold mb-1 text-emerald-900">Password *</label>
+                <select id="mapPass" class="w-full border p-1.5 rounded bg-white"></select>
+              </div>
+              <div>
+                <label class="block font-semibold mb-1 text-emerald-900">Keterangan</label>
+                <select id="mapKet" class="w-full border p-1.5 rounded bg-white"></select>
+              </div>
+            </div>
+            <div class="flex items-center justify-between">
+              <span id="infoBarisExcel" class="text-emerald-800 font-semibold"></span>
+              <button type="button" onclick="prosesImportAkun()" id="btnImportAkun" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded">Import Sekarang</button>
+            </div>
+          </div>
+        </div>
 
         <div class="bg-white p-4 rounded-xl border shadow-sm overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
@@ -446,6 +486,87 @@
       });
       document.getElementById("panel" + tab[0].toUpperCase() + tab.slice(1)).classList.remove("hidden");
       document.getElementById("tab" + tab[0].toUpperCase() + tab.slice(1)).className = "bg-slate-800 text-white px-3 py-1.5 rounded text-xs font-semibold";
+    }
+        let excelRawRows = [];
+
+    function bacaHeaderExcel(input) {
+      if (!input.files.length) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: "array" });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+
+          if (rows.length < 2) return alert("File Excel kosong atau tidak ada data!");
+          const headers = rows[0];
+          excelRawRows = rows.slice(1);
+
+          const opts = `<option value="-1">-- Abaikan / Kosong --</option>` +
+            headers.map((h, i) => `<option value="${i}">${h || 'Kolom ' + (i+1)}</option>`).join("");
+
+          ["mapKat", "mapNama", "mapUser", "mapPass", "mapKet"].forEach(id => {
+            document.getElementById(id).innerHTML = opts;
+          });
+
+          headers.forEach((h, i) => {
+            const s = String(h).toLowerCase();
+            if (s.includes("kat") || s.includes("jenis") || s.includes("tipe")) document.getElementById("mapKat").value = i;
+            if (s.includes("nama") || (s.includes("user") && !s.includes("name"))) document.getElementById("mapNama").value = i;
+            if (s.includes("email") || s.includes("username") || s.includes("login") || s.includes("akun")) document.getElementById("mapUser").value = i;
+            if (s.includes("pass") || s.includes("sandi") || s.includes("pw")) document.getElementById("mapPass").value = i;
+            if (s.includes("ket") || s.includes("divisi") || s.includes("note")) document.getElementById("mapKet").value = i;
+          });
+
+          document.getElementById("infoBarisExcel").innerText = `Ditemukan ${excelRawRows.length} baris data`;
+          document.getElementById("boxMapping").classList.remove("hidden");
+        } catch (err) {
+          alert("Gagal membaca file Excel: " + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(input.files[0]);
+    }
+
+    async function prosesImportAkun() {
+      const iKat = +document.getElementById("mapKat").value;
+      const iNama = +document.getElementById("mapNama").value;
+      const iUser = +document.getElementById("mapUser").value;
+      const iPass = +document.getElementById("mapPass").value;
+      const iKet = +document.getElementById("mapKet").value;
+
+      if (iUser === -1 || iPass === -1) {
+        return alert("Minimal pilih kolom untuk Username/Email dan Password!");
+      }
+
+      const list = excelRawRows
+        .filter(r => (iUser >= 0 && r[iUser]) || (iNama >= 0 && r[iNama]))
+        .map(r => ({
+          kategori: iKat >= 0 ? String(r[iKat] || "Lainnya").trim() : "Lainnya",
+          nama: iNama >= 0 ? String(r[iNama] || "-").trim() : "-",
+          username: iUser >= 0 ? String(r[iUser] || "-").trim() : "-",
+          password: iPass >= 0 ? String(r[iPass] || "-").trim() : "-",
+          ket: iKet >= 0 ? String(r[iKet] || "-").trim() : "-"
+        }));
+
+      const btn = document.getElementById("btnImportAkun");
+      btn.innerText = `Mengirim (${list.length})...`; btn.disabled = true;
+
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "importAkun", pin: adminPin, list })
+      });
+      const r = await res.json();
+      btn.innerText = "Import Sekarang"; btn.disabled = false;
+
+      if (r.status === "success") {
+        alert(`Berhasil import ${r.total} data akun!`);
+        document.getElementById("fileExcelAkun").value = "";
+        document.getElementById("boxMapping").classList.add("hidden");
+        loadAkun();
+      } else {
+        alert(r.message);
+      }
     }
   </script>
 </body>
