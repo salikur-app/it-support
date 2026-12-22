@@ -88,6 +88,7 @@
         <button onclick="switchAdminTab('tiket')" id="tabTiket" class="bg-slate-800 text-white px-3 py-1.5 rounded text-xs font-semibold">1. Kelola Tiket</button>
         <button onclick="switchAdminTab('inventaris')" id="tabInventaris" class="bg-white border px-3 py-1.5 rounded text-xs font-semibold">2. Inventaris Aset</button>
         <button onclick="switchAdminTab('pin')" id="tabPin" class="bg-white border px-3 py-1.5 rounded text-xs font-semibold">3. Ganti PIN</button>
+        <button onclick="switchAdminTab('akun')" id="tabAkun" class="bg-white border px-3 py-1.5 rounded text-xs font-semibold">4. Data Akun</button>
       </div>
 
       <!-- Panel 1: Kelola Tiket -->
@@ -136,7 +137,7 @@
         </div>
       </div>
 
-      <!-- Panel 3: Ganti PIN Admin -->
+           <!-- Panel 3: Ganti PIN Admin -->
       <div id="panelPin" class="hidden bg-white p-5 rounded-xl border shadow-sm max-w-md">
         <h3 class="font-bold text-sm mb-3">🔐 Ubah PIN Admin IT</h3>
         <form id="formGantiPin" class="space-y-3 text-xs">
@@ -164,8 +165,45 @@
           <button type="submit" id="btnSavePin" class="bg-blue-600 text-white font-semibold px-4 py-2 rounded w-full">Simpan PIN Baru</button>
         </form>
       </div>
+
+      <!-- Panel 4: Data Akun & Kredensial -->
+      <div id="panelAkun" class="hidden space-y-4">
+        <form id="formAkun" class="bg-white p-4 rounded-xl border shadow-sm grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
+          <select id="aknKat" class="border p-2 rounded bg-white">
+            <option value="Email Kantor">Kategori: Email Kantor</option>
+            <option value="Login WinGate">Kategori: Login WinGate</option>
+            <option value="Router / Server">Kategori: Router / Server</option>
+            <option value="Lainnya">Kategori: Lainnya</option>
+          </select>
+          <input type="text" id="aknNama" required placeholder="Nama User / Perangkat" class="border p-2 rounded">
+          <input type="text" id="aknUser" required placeholder="Email / Username" class="border p-2 rounded">
+          <div class="relative">
+            <input type="password" id="aknPass" required placeholder="Password" class="border p-2 rounded w-full pr-8">
+            <button type="button" onclick="toggleEye('aknPass', this)" class="absolute right-2 top-2 text-slate-500">👁️</button>
+          </div>
+          <input type="text" id="aknKet" placeholder="Keterangan / Divisi (Opsional)" class="border p-2 rounded">
+          <button type="submit" class="bg-blue-600 text-white font-semibold p-2 rounded">+ Simpan Akun</button>
+        </form>
+
+        <div class="bg-white p-4 rounded-xl border shadow-sm overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 border-b">
+                <th class="p-2">Kategori</th>
+                <th class="p-2">Nama / User</th>
+                <th class="p-2">Username / Email</th>
+                <th class="p-2">Password</th>
+                <th class="p-2">Keterangan</th>
+              </tr>
+            </thead>
+            <tbody id="listAkun" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+      </div>
     </section>
   </main>
+  
   <!-- MODAL LOGIN PIN ADMIN -->
   <div id="modalPin" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
     <div class="bg-white rounded-xl p-5 w-full max-w-xs shadow-xl">
