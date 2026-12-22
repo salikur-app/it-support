@@ -501,43 +501,60 @@
     }
         let excelRawRows = [];
 
-    function bacaHeaderExcel(input) {
+    let currentWorkbook = null;
+    let excelRawRows = [];
+
+    function bacaFileExcel(input) {
       if (!input.files.length) return;
       const reader = new FileReader();
       reader.onload = function (e) {
         try {
           const data = new Uint8Array(e.target.result);
-          const wb = XLSX.read(data, { type: "array" });
-          const sheet = wb.Sheets[wb.SheetNames[0]];
-          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+          currentWorkbook = XLSX.read(data, { type: "array" });
 
-          if (rows.length < 2) return alert("File Excel kosong atau tidak ada data!");
-          const headers = rows[0];
-          excelRawRows = rows.slice(1);
+          const selSheet = document.getElementById("pilihSheet");
+          selSheet.innerHTML = currentWorkbook.SheetNames.map(name => `<option value="${name}">Sheet: ${name}</option>`).join("");
+          selSheet.classList.remove("hidden");
+          document.getElementById("barisHeader").classList.remove("hidden");
 
-          const opts = `<option value="-1">-- Abaikan / Kosong --</option>` +
-            headers.map((h, i) => `<option value="${i}">${h || 'Kolom ' + (i+1)}</option>`).join("");
-
-          ["mapKat", "mapNama", "mapUser", "mapPass", "mapKet"].forEach(id => {
-            document.getElementById(id).innerHTML = opts;
-          });
-
-          headers.forEach((h, i) => {
-            const s = String(h).toLowerCase();
-            if (s.includes("kat") || s.includes("jenis") || s.includes("tipe")) document.getElementById("mapKat").value = i;
-            if (s.includes("nama") || (s.includes("user") && !s.includes("name"))) document.getElementById("mapNama").value = i;
-            if (s.includes("email") || s.includes("username") || s.includes("login") || s.includes("akun")) document.getElementById("mapUser").value = i;
-            if (s.includes("pass") || s.includes("sandi") || s.includes("pw")) document.getElementById("mapPass").value = i;
-            if (s.includes("ket") || s.includes("divisi") || s.includes("note")) document.getElementById("mapKet").value = i;
-          });
-
-          document.getElementById("infoBarisExcel").innerText = `Ditemukan ${excelRawRows.length} baris data`;
-          document.getElementById("boxMapping").classList.remove("hidden");
+          bacaSheetTerpilih();
         } catch (err) {
           alert("Gagal membaca file Excel: " + err.message);
         }
       };
       reader.readAsArrayBuffer(input.files[0]);
+    }
+
+    function bacaSheetTerpilih() {
+      if (!currentWorkbook) return;
+      const sheetName = document.getElementById("pilihSheet").value;
+      const idxHead = +document.getElementById("barisHeader").value;
+      const sheet = currentWorkbook.Sheets[sheetName];
+      const allRows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+
+      if (allRows.length <= idxHead + 1) return alert("Data kosong di sheet / baris header ini!");
+      const headers = allRows[idxHead] || [];
+      excelRawRows = allRows.slice(idxHead + 1);
+
+      const opts = `<option value="-1">-- Abaikan / Default --</option>` +
+        headers.map((h, i) => `<option value="${i}">${h || 'Kolom ' + (i+1)}</option>`).join("");
+
+      ["mapKat", "mapNama", "mapUser", "mapPass", "mapPassBaru", "mapKet"].forEach(id => {
+        document.getElementById(id).innerHTML = opts;
+      });
+
+      headers.forEach((h, i) => {
+        const s = String(h).toLowerCase().trim();
+        if (s.includes("kat") || s.includes("jenis")) document.getElementById("mapKat").value = i;
+        if (s === "name" || s.includes("nama")) document.getElementById("mapNama").value = i;
+        if (s.includes("email") || s.includes("username") || s.includes("login")) document.getElementById("mapUser").value = i;
+        if (s === "password" || s === "sandi") document.getElementById("mapPass").value = i;
+        if (s.includes("password baru") || s.includes("pass baru")) document.getElementById("mapPassBaru").value = i;
+        if (s.includes("depart") || s.includes("divisi") || s.includes("ket")) document.getElementById("mapKet").value = i;
+      });
+
+      document.getElementById("infoBarisExcel").innerText = `Siap import ${excelRawRows.length} baris dari sheet "${sheetName}"`;
+      document.getElementById("boxMapping").classList.remove("hidden");
     }
 
     async function prosesImportAkun() {
