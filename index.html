@@ -167,7 +167,7 @@
         </form>
       </div>
 
-      <!-- Panel 4: Data Akun & Kredensial -->
+          <!-- Panel 4: Data Akun & Kredensial -->
       <div id="panelAkun" class="hidden space-y-4">
         <form id="formAkun" class="bg-white p-4 rounded-xl border shadow-sm grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
           <select id="aknKat" class="border p-2 rounded bg-white">
@@ -182,10 +182,17 @@
             <input type="password" id="aknPass" required placeholder="Password" class="border p-2 rounded w-full pr-8">
             <button type="button" onclick="toggleEye('aknPass', this)" class="absolute right-2 top-2 text-slate-500">👁️</button>
           </div>
-          <input type="text" id="aknKet" placeholder="Keterangan / Divisi (Opsional)" class="border p-2 rounded">
-          <button type="submit" class="bg-blue-600 text-white font-semibold p-2 rounded">+ Simpan Akun</button>
+          <input type="text" id="aknKet" placeholder="Keterangan / Divisi" class="border p-2 rounded">
+          <div class="flex gap-2">
+            <select id="aknStatus" class="border p-2 rounded bg-white w-1/2">
+              <option value="Aktif">Status: Aktif</option>
+              <option value="Non Aktif">Status: Non Aktif</option>
+            </select>
+            <button type="submit" class="bg-blue-600 text-white font-semibold p-2 rounded w-1/2">+ Simpan</button>
+          </div>
         </form>
-               <!-- Import Excel Fleksibel -->
+
+        <!-- Import Excel Fleksibel -->
         <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-xl space-y-3 text-xs">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
             <div>
@@ -204,7 +211,7 @@
           </div>
 
           <div id="boxMapping" class="hidden pt-2 border-t border-emerald-200 space-y-3">
-            <div class="grid grid-cols-2 md:grid-cols-6 gap-2">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
               <div>
                 <label class="block font-semibold mb-1 text-emerald-900">Kategori</label>
                 <select id="mapKat" class="w-full border p-1.5 rounded bg-white"></select>
@@ -229,6 +236,10 @@
                 <label class="block font-semibold mb-1 text-emerald-900">Keterangan / Dept</label>
                 <select id="mapKet" class="w-full border p-1.5 rounded bg-white"></select>
               </div>
+              <div>
+                <label class="block font-semibold mb-1 text-emerald-900">Status (Aktif/Non)</label>
+                <select id="mapStatus" class="w-full border p-1.5 rounded bg-white"></select>
+              </div>
             </div>
             <div class="flex items-center justify-between">
               <span id="infoBarisExcel" class="text-emerald-800 font-semibold"></span>
@@ -236,6 +247,23 @@
             </div>
           </div>
         </div>
+
+        <div class="bg-white p-4 rounded-xl border shadow-sm overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 border-b">
+                <th class="p-2">Kategori</th>
+                <th class="p-2">Nama / User</th>
+                <th class="p-2">Username / Email</th>
+                <th class="p-2">Password</th>
+                <th class="p-2">Keterangan</th>
+                <th class="p-2">Status</th>
+              </tr>
+            </thead>
+            <tbody id="listAkun" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
 
         <div class="bg-white p-4 rounded-xl border shadow-sm overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
@@ -502,6 +530,65 @@
 
     let currentWorkbook = null;
     let excelRawRows = [];
+    async function loadAkun() {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "getAkun", pin: adminPin })
+      });
+      const r = await res.json();
+      if (r.status === "success") {
+        document.getElementById("listAkun").innerHTML = r.akun.map((a, idx) => {
+          const st = String(a.Status || "Aktif");
+          const isAktif = st.toLowerCase() === "aktif" || st.toLowerCase() === "active";
+          const badge = isAktif
+            ? `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-semibold">${st}</span>`
+            : `<span class="bg-rose-100 text-rose-800 px-2 py-0.5 rounded font-semibold">${st}</span>`;
+          return `
+          <tr>
+            <td class="p-2 font-semibold text-blue-700">${a.Kategori}</td>
+            <td class="p-2 font-bold">${a.Nama_Pengguna}</td>
+            <td class="p-2">${a.Username_Email}</td>
+            <td class="p-2">
+              <span id="pw-${idx}" data-pass="${a.Password}">••••••</span>
+              <button onclick="toggleRowPass(${idx}, this)" class="ml-1 text-slate-500">👁️</button>
+            </td>
+            <td class="p-2 text-slate-500">${a.Keterangan}</td>
+            <td class="p-2">${badge}</td>
+          </tr>`;
+        }).join("") || `<tr><td colspan="6" class="p-3 text-center text-slate-400">Belum ada data akun</td></tr>`;
+      }
+    }
+
+    function toggleRowPass(idx, btn) {
+      const el = document.getElementById("pw-" + idx);
+      if (el.innerText === "••••••") {
+        el.innerText = el.dataset.pass;
+        btn.innerText = "🙈";
+      } else {
+        el.innerText = "••••••";
+        btn.innerText = "👁️";
+      }
+    }
+
+    document.getElementById("formAkun").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "addAkun",
+          pin: adminPin,
+          kategori: document.getElementById("aknKat").value,
+          nama: document.getElementById("aknNama").value,
+          username: document.getElementById("aknUser").value,
+          password: document.getElementById("aknPass").value,
+          ket: document.getElementById("aknKet").value,
+          status: document.getElementById("aknStatus").value
+        })
+      });
+      const r = await res.json();
+      alert(r.status === "success" ? "Data akun tersimpan!" : r.message);
+      if (r.status === "success") { e.target.reset(); loadAkun(); }
+    });
 
     function bacaFileExcel(input) {
       if (!input.files.length) return;
@@ -524,7 +611,7 @@
       reader.readAsArrayBuffer(input.files[0]);
     }
 
-    function bacaSheetTerpilih() {
+      function bacaSheetTerpilih() {
       if (!currentWorkbook) return;
       const sheetName = document.getElementById("pilihSheet").value;
       const idxHead = +document.getElementById("barisHeader").value;
@@ -535,21 +622,22 @@
       const headers = allRows[idxHead] || [];
       excelRawRows = allRows.slice(idxHead + 1);
 
-      const opts = `<option value="-1">-- Abaikan / Default --</option>` +
+      const opts = `<option value="-1">-- Default (Email Kantor / Aktif) --</option>` +
         headers.map((h, i) => `<option value="${i}">${h || 'Kolom ' + (i+1)}</option>`).join("");
 
-      ["mapKat", "mapNama", "mapUser", "mapPass", "mapPassBaru", "mapKet"].forEach(id => {
+      ["mapKat", "mapNama", "mapUser", "mapPass", "mapPassBaru", "mapKet", "mapStatus"].forEach(id => {
         document.getElementById(id).innerHTML = opts;
       });
 
       headers.forEach((h, i) => {
         const s = String(h).toLowerCase().trim();
-        if (s.includes("kat") || s.includes("jenis")) document.getElementById("mapKat").value = i;
-        if (s === "name" || s.includes("nama")) document.getElementById("mapNama").value = i;
+        if (s === "kategori" || s === "jenis" || s === "tipe") document.getElementById("mapKat").value = i;
+        if (s === "name" || s === "nama" || s === "nama pengguna") document.getElementById("mapNama").value = i;
         if (s.includes("email") || s.includes("username") || s.includes("login")) document.getElementById("mapUser").value = i;
         if (s === "password" || s === "sandi") document.getElementById("mapPass").value = i;
         if (s.includes("password baru") || s.includes("pass baru")) document.getElementById("mapPassBaru").value = i;
         if (s.includes("depart") || s.includes("divisi") || s.includes("ket")) document.getElementById("mapKet").value = i;
+        if (s === "status") document.getElementById("mapStatus").value = i;
       });
 
       document.getElementById("infoBarisExcel").innerText = `Siap import ${excelRawRows.length} baris dari sheet "${sheetName}"`;
@@ -563,6 +651,7 @@
       const iPass = +document.getElementById("mapPass").value;
       const iPassBaru = +document.getElementById("mapPassBaru").value;
       const iKet = +document.getElementById("mapKet").value;
+      const iStatus = +document.getElementById("mapStatus").value;
 
       if (iUser === -1) return alert("Pilih kolom Username / Email terlebih dahulu!");
 
@@ -576,7 +665,8 @@
             nama: iNama >= 0 ? String(r[iNama] || "-").trim() : "-",
             username: String(r[iUser]).trim(),
             password: pwBaru || pwLama || "-",
-            ket: iKet >= 0 ? String(r[iKet] || "-").trim() : "-"
+            ket: iKet >= 0 ? String(r[iKet] || "-").trim() : "-",
+            status: iStatus >= 0 ? String(r[iStatus] || "Aktif").trim() : "Aktif"
           };
         });
 
@@ -600,7 +690,7 @@
           alert("Error Server: " + r.message);
         }
       } catch (err) {
-        alert("Koneksi gagal (Pastikan Code.gs sudah di-Deploy versi baru): " + err.message);
+        alert("Koneksi gagal: " + err.message);
       }
       btn.innerText = "Import Sekarang"; btn.disabled = false;
     }
