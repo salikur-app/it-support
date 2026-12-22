@@ -185,18 +185,26 @@
           <input type="text" id="aknKet" placeholder="Keterangan / Divisi (Opsional)" class="border p-2 rounded">
           <button type="submit" class="bg-blue-600 text-white font-semibold p-2 rounded">+ Simpan Akun</button>
         </form>
-        <!-- Import Excel Fleksibel -->
+               <!-- Import Excel Fleksibel -->
         <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-xl space-y-3 text-xs">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
             <div>
-              <p class="font-bold text-emerald-900">📥 Import Excel (Format Kolom Bebas)</p>
-              <p class="text-emerald-700">Pilih file Excel kamu, lalu cocokkan nama kolomnya di bawah.</p>
+              <p class="font-bold text-emerald-900">📥 Import Excel (Multi-Sheet & Kolom Bebas)</p>
+              <p class="text-emerald-700">Pilih file Excel, lalu pilih Sheet & cocokkan kolomnya.</p>
             </div>
-            <input type="file" id="fileExcelAkun" accept=".xlsx,.xls,.csv" onchange="bacaHeaderExcel(this)" class="bg-white border p-1.5 rounded text-xs w-56">
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="file" id="fileExcelAkun" accept=".xlsx,.xls,.csv" onchange="bacaFileExcel(this)" class="bg-white border p-1.5 rounded text-xs w-48">
+              <select id="pilihSheet" onchange="bacaSheetTerpilih()" class="hidden border p-1.5 rounded bg-white font-semibold text-emerald-900"></select>
+              <select id="barisHeader" onchange="bacaSheetTerpilih()" class="hidden border p-1.5 rounded bg-white">
+                <option value="0" selected>Header: Baris 1</option>
+                <option value="1">Header: Baris 2</option>
+                <option value="2">Header: Baris 3</option>
+              </select>
+            </div>
           </div>
 
           <div id="boxMapping" class="hidden pt-2 border-t border-emerald-200 space-y-3">
-            <div class="grid grid-cols-2 md:grid-cols-5 gap-2">
+            <div class="grid grid-cols-2 md:grid-cols-6 gap-2">
               <div>
                 <label class="block font-semibold mb-1 text-emerald-900">Kategori</label>
                 <select id="mapKat" class="w-full border p-1.5 rounded bg-white"></select>
@@ -214,7 +222,11 @@
                 <select id="mapPass" class="w-full border p-1.5 rounded bg-white"></select>
               </div>
               <div>
-                <label class="block font-semibold mb-1 text-emerald-900">Keterangan</label>
+                <label class="block font-semibold mb-1 text-emerald-900">Password Baru (Ops)</label>
+                <select id="mapPassBaru" class="w-full border p-1.5 rounded bg-white"></select>
+              </div>
+              <div>
+                <label class="block font-semibold mb-1 text-emerald-900">Keterangan / Dept</label>
                 <select id="mapKet" class="w-full border p-1.5 rounded bg-white"></select>
               </div>
             </div>
@@ -533,40 +545,48 @@
       const iNama = +document.getElementById("mapNama").value;
       const iUser = +document.getElementById("mapUser").value;
       const iPass = +document.getElementById("mapPass").value;
+      const iPassBaru = +document.getElementById("mapPassBaru").value;
       const iKet = +document.getElementById("mapKet").value;
 
-      if (iUser === -1 || iPass === -1) {
-        return alert("Minimal pilih kolom untuk Username/Email dan Password!");
-      }
+      if (iUser === -1) return alert("Pilih kolom Username / Email terlebih dahulu!");
 
       const list = excelRawRows
-        .filter(r => (iUser >= 0 && r[iUser]) || (iNama >= 0 && r[iNama]))
-        .map(r => ({
-          kategori: iKat >= 0 ? String(r[iKat] || "Lainnya").trim() : "Lainnya",
-          nama: iNama >= 0 ? String(r[iNama] || "-").trim() : "-",
-          username: iUser >= 0 ? String(r[iUser] || "-").trim() : "-",
-          password: iPass >= 0 ? String(r[iPass] || "-").trim() : "-",
-          ket: iKet >= 0 ? String(r[iKet] || "-").trim() : "-"
-        }));
+        .filter(r => r[iUser] && String(r[iUser]).trim() !== "")
+        .map(r => {
+          const pwLama = iPass >= 0 ? String(r[iPass] || "").trim() : "";
+          const pwBaru = iPassBaru >= 0 ? String(r[iPassBaru] || "").trim() : "";
+          return {
+            kategori: iKat >= 0 ? String(r[iKat] || "Email Kantor").trim() : "Email Kantor",
+            nama: iNama >= 0 ? String(r[iNama] || "-").trim() : "-",
+            username: String(r[iUser]).trim(),
+            password: pwBaru || pwLama || "-",
+            ket: iKet >= 0 ? String(r[iKet] || "-").trim() : "-"
+          };
+        });
 
       const btn = document.getElementById("btnImportAkun");
       btn.innerText = `Mengirim (${list.length})...`; btn.disabled = true;
 
-      const res = await fetch(API_URL, {
-        method: "POST",
-        body: JSON.stringify({ action: "importAkun", pin: adminPin, list })
-      });
-      const r = await res.json();
-      btn.innerText = "Import Sekarang"; btn.disabled = false;
-
-      if (r.status === "success") {
-        alert(`Berhasil import ${r.total} data akun!`);
-        document.getElementById("fileExcelAkun").value = "";
-        document.getElementById("boxMapping").classList.add("hidden");
-        loadAkun();
-      } else {
-        alert(r.message);
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "importAkun", pin: adminPin, list })
+        });
+        const r = await res.json();
+        if (r.status === "success") {
+          alert(`Berhasil import ${r.total} data akun!`);
+          document.getElementById("fileExcelAkun").value = "";
+          document.getElementById("boxMapping").classList.add("hidden");
+          document.getElementById("pilihSheet").classList.add("hidden");
+          document.getElementById("barisHeader").classList.add("hidden");
+          loadAkun();
+        } else {
+          alert("Error Server: " + r.message);
+        }
+      } catch (err) {
+        alert("Koneksi gagal (Pastikan Code.gs sudah di-Deploy versi baru): " + err.message);
       }
+      btn.innerText = "Import Sekarang"; btn.disabled = false;
     }
   </script>
 </body>
